@@ -114,7 +114,7 @@ function getClientIp(req: express.Request): string {
   return req.ip || 'unknown';
 }
 
-async function startServer() {
+async function startServer(serverless = false) {
   const app = express();
   app.set('trust proxy', 1);
   const standardJsonParser = express.json({ limit: '1mb' });
@@ -6031,6 +6031,10 @@ export class ErrorOverlay {}
     });
   }
 
+  if (serverless) {
+    return app;
+  }
+
   const port = Number(process.env.PORT || 3000);
   httpServer.listen(port, '0.0.0.0', () => {
     console.log(`U.G.E.M Duty Management Server listening on http://0.0.0.0:${port}`);
@@ -6048,7 +6052,7 @@ export class ErrorOverlay {}
       }
     };
 
-    // Run promptly after boot and every 30 seconds independently of open browser tabs
+    // Local development only. Production reminders must use a scheduled endpoint.
     setTimeout(() => {
       void runReminderJob();
     }, 3000);
@@ -6058,4 +6062,13 @@ export class ErrorOverlay {}
   });
 }
 
-void startServer();
+let serverlessAppPromise: ReturnType<typeof startServer> | undefined;
+
+export function getServerlessApp() {
+  serverlessAppPromise ??= startServer(true);
+  return serverlessAppPromise;
+}
+
+if (!process.env.VERCEL) {
+  void startServer(false);
+}
